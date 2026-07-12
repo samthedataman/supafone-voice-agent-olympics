@@ -1,223 +1,236 @@
+const REPO = "https://github.com/samthedataman/supafone-hackathon-projects";
+const STORAGE_KEY = "supafone-hackathon-saved-projects";
+
+function loadSavedProjects() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    return new Set(Array.isArray(saved) ? saved.filter((value) => typeof value === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+
 const state = {
-  config: null,
-  race: null,
-  pollTimer: null,
+  meta: null,
+  projects: [],
+  activeProject: null,
+  saved: loadSavedProjects(),
+  requestId: 0,
 };
 
 const $ = (id) => document.getElementById(id);
-const runtimeLabel = (id) => state.config?.aiRuntimes.find((item) => item.id === id)?.label || id;
-const scenarioLabel = (id) => state.config?.scenarios.find((item) => item.id === id)?.label || id;
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;",
+  })[char]);
+}
 
 function showToast(message, tone = "info") {
   const toast = $("toast");
   toast.textContent = message;
   toast.className = `toast show ${tone === "error" ? "error" : ""}`;
   clearTimeout(showToast.timer);
-  showToast.timer = setTimeout(() => { toast.className = "toast"; }, 3500);
+  showToast.timer = setTimeout(() => { toast.className = "toast"; }, 3000);
 }
 
-async function api(path, options = {}) {
-  const response = await fetch(path, {
-    ...options,
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
-  });
+async function api(path) {
+  const response = await fetch(path);
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.error || `Request failed (${response.status})`);
   return payload;
 }
 
-function optionMarkup(items) {
-  return items.map((item) => `<option value="${item.id}">${item.label}</option>`).join("");
+function addOptions(select, values, valueOf = (item) => item, labelOf = (item) => item) {
+  select.insertAdjacentHTML("beforeend", values.map((item) => (
+    `<option value="${escapeHtml(valueOf(item))}">${escapeHtml(labelOf(item))}</option>`
+  )).join(""));
 }
 
-function addAgent(seed = {}) {
-  const limits = state.config.limits;
-  const list = $("agentList");
-  if (list.children.length >= limits.maxAgents) {
-    showToast(`The tournament supports up to ${limits.maxAgents} agents.`, "error");
+function filterParams() {
+  const params = new URLSearchParams();
+  const mapping = {
+    q: $("search").value,
+    vibe: $("vibe").value,
+    maxHours: $("maxHours").value,
+    difficulty: $("difficulty").value,
+    category: $("category").value,
+    skill: $("skill").value,
+  };
+  Object.entries(mapping).forEach(([key, value]) => {
+    if (value) params.set(key, value);
+  });
+  return params;
+}
+
+function activeMatchText() {
+  const labels = [];
+  if ($("vibe").value) labels.push($("vibe").selectedOptions[0].textContent);
+  if ($("maxHours").value) labels.push($("maxHours").selectedOptions[0].textContent);
+  if ($("difficulty").value) labels.push($("difficulty").value);
+  if ($("category").value) labels.push($("category").value);
+  if ($("skill").value) labels.push($("skill").value);
+  return labels.join(" / ") || "All ideas";
+}
+
+function card(project) {
+  const saved = state.saved.has(project.slug);
+  return `
+    <article class="project-card ${saved ? "saved" : ""}" data-slug="${project.slug}">
+      <div class="card-top">
+        <span class="category">${escapeHtml(project.category)}</span>
+        <span class="saved-mark">${saved ? "Saved" : ""}</span>
+      </div>
+      <div>
+        <h3>${escapeHtml(project.title)}</h3>
+        <p class="tagline">${escapeHtml(project.tagline)}</p>
+      </div>
+      <div class="card-meta">
+        <span>${project.hours}h</span>
+        <span>${escapeHtml(project.difficulty)}</span>
+        <span>Team ${escapeHtml(project.teamSize)}</span>
+      </div>
+      <div class="skill-list">${project.skills.slice(0, 3).map((skill) => `<span>${escapeHtml(skill)}</span>`).join("")}</div>
+      <button class="view-project" type="button" data-open="${project.slug}">Open project brief</button>
+    </article>
+  `;
+}
+
+function renderProjects() {
+  const visible = $("onlyClaimed").checked
+    ? state.projects.filter((project) => state.saved.has(project.slug))
+    : state.projects;
+  $("projectGrid").innerHTML = visible.map(card).join("");
+  $("projectGrid").hidden = visible.length === 0;
+  $("emptyState").hidden = visible.length !== 0;
+  $("resultCount").textContent = `${visible.length} ${visible.length === 1 ? "project" : "projects"}`;
+  $("activeMatch").textContent = $("onlyClaimed").checked ? "Saved projects" : activeMatchText();
+  $("claimedCount").textContent = state.saved.size;
+  document.querySelectorAll("[data-open]").forEach((button) => {
+    button.addEventListener("click", () => openProject(button.dataset.open));
+  });
+}
+
+async function loadProjects() {
+  const requestId = ++state.requestId;
+  try {
+    const payload = await api(`/api/projects?${filterParams()}`);
+    if (requestId !== state.requestId) return;
+    state.projects = payload.projects;
+    renderProjects();
+  } catch (error) {
+    showToast(error.message, "error");
+  }
+}
+
+function teamIssueUrl(project) {
+  const params = new URLSearchParams({
+    template: "team-up.yml",
+    title: `[Team up] ${project.title}`,
+  });
+  return `${REPO}/issues/new?${params}`;
+}
+
+function fillList(id, values) {
+  $(id).innerHTML = values.map((value) => `<li>${escapeHtml(value)}</li>`).join("");
+}
+
+async function openProject(slug) {
+  try {
+    const { project } = await api(`/api/projects/${encodeURIComponent(slug)}`);
+    state.activeProject = project;
+    $("detailCategory").textContent = project.category;
+    $("detailTitle").textContent = project.title;
+    $("detailTagline").textContent = project.tagline;
+    $("detailSummary").textContent = project.summary;
+    $("detailDemo").textContent = project.demoMoment;
+    $("detailMeta").innerHTML = [
+      `${project.hours} hours`, project.difficulty, `Team ${project.teamSize}`,
+      ...project.skills,
+    ].map((value) => `<span>${escapeHtml(value)}</span>`).join("");
+    fillList("detailMvp", project.mvp);
+    fillList("detailStretch", project.stretch);
+    $("detailRoles").innerHTML = project.roles.map((role) => `<span>${escapeHtml(role)}</span>`).join("");
+    $("detailPrompt").textContent = project.starterPrompt;
+    $("teamUp").href = teamIssueUrl(project);
+    updateSaveButton();
+    $("projectDialog").showModal();
+  } catch (error) {
+    showToast(error.message, "error");
+  }
+}
+
+function updateSaveButton() {
+  const saved = state.activeProject && state.saved.has(state.activeProject.slug);
+  $("saveProject").textContent = saved ? "Saved" : "Save project";
+  $("saveProject").classList.toggle("saved", Boolean(saved));
+}
+
+function toggleSave() {
+  if (!state.activeProject) return;
+  const slug = state.activeProject.slug;
+  if (state.saved.has(slug)) state.saved.delete(slug);
+  else state.saved.add(slug);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify([...state.saved]));
+  updateSaveButton();
+  renderProjects();
+  showToast(state.saved.has(slug) ? "Project saved." : "Project removed.");
+}
+
+function resetFilters() {
+  ["search", "vibe", "maxHours", "difficulty", "category", "skill"].forEach((id) => {
+    $(id).value = "";
+  });
+  $("onlyClaimed").checked = false;
+  loadProjects();
+}
+
+function surprise() {
+  const pool = state.projects;
+  if (!pool.length) {
+    showToast("Clear a filter to reveal more projects.", "error");
     return;
   }
-  const fragment = $("agentTemplate").content.cloneNode(true);
-  const entry = fragment.querySelector(".agent-entry");
-  entry.querySelector(".agent-name").value = seed.name || `Agent ${list.children.length + 1}`;
-  entry.querySelector(".agent-phone").value = seed.toNumber || "";
-  const runtime = entry.querySelector(".agent-runtime");
-  runtime.innerHTML = optionMarkup(state.config.aiRuntimes);
-  runtime.value = seed.aiProvider || state.config.aiRuntimes[list.children.length % state.config.aiRuntimes.length].id;
-  const telephony = entry.querySelector(".agent-telephony");
-  telephony.innerHTML = optionMarkup(state.config.telephonyTargets);
-  telephony.value = seed.telephonyProvider || "twilio";
-  entry.querySelector(".remove-agent").addEventListener("click", () => {
-    if (list.children.length <= limits.minAgents) {
-      showToast(`Keep at least ${limits.minAgents} agents in the tournament.`, "error");
-      return;
-    }
-    entry.remove();
-    renumberAgents();
-  });
-  list.appendChild(fragment);
-  renumberAgents();
-}
-
-function renumberAgents() {
-  const entries = [...document.querySelectorAll(".agent-entry")];
-  entries.forEach((entry, index) => {
-    entry.querySelector(".agent-number").textContent = `Agent ${index + 1}`;
-  });
-  $("agentCount").textContent = `${entries.length} / ${state.config.limits.maxAgents}`;
-}
-
-function formPayload() {
-  return {
-    scenario: $("scenario").value,
-    authorized: $("authorized").checked,
-    agents: [...document.querySelectorAll(".agent-entry")].map((entry) => ({
-      name: entry.querySelector(".agent-name").value,
-      toNumber: entry.querySelector(".agent-phone").value,
-      aiProvider: entry.querySelector(".agent-runtime").value,
-      telephonyProvider: entry.querySelector(".agent-telephony").value,
-    })),
-  };
-}
-
-function statusClass(status) {
-  if (status === "completed") return "completed";
-  if (status === "failed") return "failed";
-  return "running";
-}
-
-function scoreRows(race) {
-  const ranked = new Map(race.leaderboard.map((entry) => [entry.id, entry.rank]));
-  const sorted = [...race.entries].sort((a, b) => {
-    const rankA = ranked.get(a.id) || 99;
-    const rankB = ranked.get(b.id) || 99;
-    return rankA - rankB || a.name.localeCompare(b.name);
-  });
-  $("scoreRows").innerHTML = sorted.map((entry) => `
-    <tr>
-      <td>${ranked.get(entry.id) || "--"}</td>
-      <td><strong>${escapeHtml(entry.name)}</strong><br><span class="runtime">${entry.numberHint}</span></td>
-      <td><span class="runtime">${escapeHtml(runtimeLabel(entry.aiProvider))}</span></td>
-      <td><span class="status-dot ${statusClass(entry.status)}"></span>${escapeHtml(entry.status)}</td>
-      <td>${entry.turns}</td>
-      <td class="score-column"><span class="score">${entry.score ?? "--"}</span></td>
-    </tr>
-  `).join("");
-}
-
-function renderPodium(race) {
-  const byRank = new Map(race.leaderboard.map((entry) => [entry.rank, entry]));
-  const order = [2, 1, 3];
-  [...$("podium").children].forEach((place, index) => {
-    const rank = order[index];
-    const entry = byRank.get(rank);
-    place.querySelector("strong").textContent = entry?.name || "Waiting";
-    place.querySelector("small").textContent = entry ? `${entry.score} points` : "--";
-  });
-}
-
-function latestFeedText(entry) {
-  if (entry.error) return entry.error;
-  if (entry.verdict?.summary) return entry.verdict.summary;
-  if (entry.verdict?.evidence) return entry.verdict.evidence;
-  const turn = entry.transcript?.at(-1);
-  if (turn?.text) return `${turn.role || "call"}: ${turn.text}`;
-  return entry.status === "starting" ? "Preparing call" : `Call is ${entry.status}`;
-}
-
-function renderFeed(race) {
-  $("feedCount").textContent = `${race.entries.length} calls`;
-  $("feedList").innerHTML = race.entries.map((entry) => `
-    <article class="feed-item">
-      <strong>${escapeHtml(entry.name)}</strong>
-      <span class="feed-copy" title="${escapeHtml(latestFeedText(entry))}">${escapeHtml(latestFeedText(entry))}</span>
-      <span class="feed-score">${entry.score ?? "--"}</span>
-    </article>
-  `).join("");
-}
-
-function renderRace(race) {
-  state.race = race;
-  $("raceScenario").textContent = scenarioLabel(race.scenario);
-  $("raceStatus").textContent = race.status;
-  $("raceStatus").className = `race-status ${race.status}`;
-  scoreRows(race);
-  renderPodium(race);
-  renderFeed(race);
-  if (race.status === "completed") {
-    clearInterval(state.pollTimer);
-    state.pollTimer = null;
-    $("runState").textContent = "Ready";
-    $("runRace").disabled = false;
-    showToast("Tournament complete.");
-  }
-}
-
-async function refreshRace() {
-  if (!state.race?.id) return;
-  try {
-    renderRace(await api(`/api/races/${encodeURIComponent(state.race.id)}`));
-  } catch (error) {
-    clearInterval(state.pollTimer);
-    state.pollTimer = null;
-    $("runRace").disabled = false;
-    $("runState").textContent = "Retry";
-    showToast(error.message, "error");
-  }
-}
-
-function escapeHtml(value) {
-  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;",
-  })[char]);
-}
-
-async function startRace(event) {
-  event.preventDefault();
-  if (!$("raceForm").reportValidity()) return;
-  $("runRace").disabled = true;
-  $("runState").textContent = "Starting";
-  clearInterval(state.pollTimer);
-  try {
-    const race = await api("/api/races", {
-      method: "POST",
-      body: JSON.stringify(formPayload()),
-    });
-    renderRace(race);
-    if (race.status !== "completed") {
-      state.pollTimer = setInterval(refreshRace, state.config.demoMode ? 900 : 2500);
-    }
-  } catch (error) {
-    $("runRace").disabled = false;
-    $("runState").textContent = "Retry";
-    showToast(error.message, "error");
-  }
+  openProject(pool[Math.floor(Math.random() * pool.length)].slug);
 }
 
 async function initialize() {
   try {
-    state.config = await api("/api/config");
-    $("modeBadge").textContent = state.config.demoMode ? "Demo mode" : "Live calls";
-    $("modeBadge").classList.toggle("live", !state.config.demoMode);
-    $("apiStatus").textContent = state.config.demoMode ? "No billable calls" : "Supafone grader connected";
-    $("scenario").innerHTML = optionMarkup(state.config.scenarios);
-    $("scenario").addEventListener("change", () => {
-      const selected = state.config.scenarios.find((item) => item.id === $("scenario").value);
-      $("scenarioDescription").textContent = selected?.description || "";
+    state.meta = await api("/api/meta");
+    $("projectTotal").textContent = state.meta.projectCount;
+    addOptions($("vibe"), state.meta.vibes, (item) => item.id, (item) => item.label);
+    addOptions($("difficulty"), state.meta.difficulties);
+    addOptions($("category"), state.meta.categories);
+    addOptions($("skill"), state.meta.skills);
+
+    let searchTimer;
+    $("search").addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(loadProjects, 160);
     });
-    $("scenario").dispatchEvent(new Event("change"));
-    const demoNumbers = state.config.demoMode ? ["+14155550101", "+14155550102"] : ["", ""];
-    addAgent({ name: "Agent Alpha", toNumber: demoNumbers[0], aiProvider: "vapi" });
-    addAgent({ name: "Agent Beta", toNumber: demoNumbers[1], aiProvider: "gpt_realtime" });
-    $("addAgent").addEventListener("click", () => addAgent());
-    $("raceForm").addEventListener("submit", startRace);
+    ["vibe", "maxHours", "difficulty", "category", "skill"].forEach((id) => {
+      $(id).addEventListener("change", loadProjects);
+    });
+    $("onlyClaimed").addEventListener("change", renderProjects);
+    $("resetFilters").addEventListener("click", resetFilters);
+    $("emptyReset").addEventListener("click", resetFilters);
+    $("surprise").addEventListener("click", surprise);
+    $("closeDialog").addEventListener("click", () => $("projectDialog").close());
+    $("projectDialog").addEventListener("click", (event) => {
+      if (event.target === $("projectDialog")) $("projectDialog").close();
+    });
+    $("saveProject").addEventListener("click", toggleSave);
+    $("copyPrompt").addEventListener("click", async () => {
+      if (!state.activeProject) return;
+      try {
+        await navigator.clipboard.writeText(state.activeProject.starterPrompt);
+        showToast("Starter prompt copied.");
+      } catch {
+        showToast("Clipboard access is unavailable. Select the prompt to copy it.", "error");
+      }
+    });
+    await loadProjects();
   } catch (error) {
-    $("modeBadge").textContent = "Offline";
-    $("apiStatus").textContent = "Server unavailable";
     showToast(error.message, "error");
   }
 }

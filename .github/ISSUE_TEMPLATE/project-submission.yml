@@ -1,0 +1,54 @@
+name: Submit a build
+description: Share a completed hackathon project with the community.
+title: "[Submission] "
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Project name
+      placeholder: Our project name
+    validations:
+      required: true
+  - type: input
+    id: idea
+    attributes:
+      label: Picker idea
+      description: Which picker idea did you start from, if any?
+      placeholder: Voice Agent CI
+  - type: input
+    id: demo
+    attributes:
+      label: Demo URL
+      placeholder: https://...
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source repository
+      placeholder: https://github.com/...
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What it does
+      description: Explain the problem, the build, and the strongest demo moment.
+    validations:
+      required: true
+  - type: textarea
+    id: stack
+    attributes:
+      label: Stack
+      description: List the AI, voice, telephony, evaluation, and frontend tools used.
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety check
+      options:
+        - label: This submission contains no secrets, private data, or recordings shared without permission.
+          required: true
+        - label: Any tested agents were owned by or explicitly authorized for the team.
+          required: true

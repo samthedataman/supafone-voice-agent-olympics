@@ -1,0 +1,64 @@
+name: Find teammates
+description: Form a team around one of the project-picker ideas.
+title: "[Team up] "
+body:
+  - type: dropdown
+    id: project
+    attributes:
+      label: Project
+      description: Which idea do you want to build?
+      options:
+        - Voice Agent Olympics
+        - Cursor BugBot for Voice
+        - Nightmare Customer Generator
+        - Voice Agent Escape Room
+        - NPC Hotline
+        - Multiverse Call Replay
+        - AI Improv Theater
+        - MCP Voice Agent Factory
+        - Voice Chaos Lab
+        - Call Time Machine
+        - The Prompt Doctor
+        - Agent Battle Royale
+        - Agent Dating Show
+        - The Heist Coordinator
+        - Voice Agent CI
+        - Language Relay Race
+    validations:
+      required: true
+  - type: textarea
+    id: pitch
+    attributes:
+      label: Your version
+      description: What do you want the demo to feel like?
+      placeholder: We want to build the six-hour MVP and add...
+    validations:
+      required: true
+  - type: input
+    id: skills
+    attributes:
+      label: Skills you bring
+      placeholder: Voice AI, frontend, design, demo production
+    validations:
+      required: true
+  - type: input
+    id: needs
+    attributes:
+      label: Teammates you need
+      placeholder: One Python developer and one product designer
+    validations:
+      required: true
+  - type: input
+    id: availability
+    attributes:
+      label: Availability and timezone
+      placeholder: Saturday 10:00-20:00 ET
+    validations:
+      required: true
+  - type: checkboxes
+    id: conduct
+    attributes:
+      label: Agreement
+      options:
+        - label: I will only test systems my team owns or is authorized to test.
+          required: true

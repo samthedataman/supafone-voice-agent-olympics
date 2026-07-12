@@ -1,11 +1,39 @@
 # Contributing
 
-1. Fork the repository and create a focused branch.
-2. Keep provider credentials and real call data out of commits and fixtures.
-3. Run `npm run check` and `npm test` before opening a pull request.
-4. Explain whether a change affects demo mode, real phone calls, or both.
-5. Include tests for new scoring fields, scenarios, or API behavior.
+Contributions should make it easier for hackathon participants to choose,
+scope, or complete a project.
 
-Provider additions must preserve the transport boundary: runtime and telephony
-labels describe the target but must not silently change authorization or the
-grader's outbound call path.
+## Local setup
+
+```bash
+npm install
+npm run check
+npm test
+npm start
+```
+
+## Project idea requirements
+
+Every idea must have:
+
+- A realistic time estimate and team size
+- A clear demo moment
+- A minimum build that can be finished in the stated time
+- Optional stretch goals that do not block the demo
+- Useful team roles and searchable skills
+- A starter prompt that works with Codex or Claude Code
+- No secrets, customer records, private endpoints, or personal data
+
+Keep examples provider and telephony neutral unless a project specifically
+teaches one integration. Voice-agent tests must target systems the participant
+owns or has explicit permission to test.
+
+## Pull requests
+
+Explain the target participant, expected demo, and why the scope is realistic.
+Run both required commands before opening the pull request:
+
+```bash
+npm run check
+npm test
+```

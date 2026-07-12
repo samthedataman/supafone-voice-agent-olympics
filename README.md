@@ -1,162 +1,122 @@
-# Supafone Voice Agent Olympics
+# Supafone Hackathon Project Picker
 
-Put voice agents from different frameworks into the same pressure test and
-watch them compete on one live leaderboard.
+Pick a voice AI hackathon project you can actually finish.
 
-Voice Agent Olympics calls agents over the public phone network, runs the same
-synthetic-caller scenario against each one, and ranks the resulting grader
-scores. The target can run on Vapi, Retell, Ultravox, OpenAI Realtime, Grok,
-Gemini Live, LiveKit, Pipecat, or another stack. The target carrier can be
-Twilio, Telnyx, SignalWire, Plivo, SIP, WebRTC, or anything that answers a
-phone number.
+This public repository contains 16 project ideas with filters for time, skill,
+difficulty, category, and vibe. Every idea includes a demo moment, minimum
+build, stretch goals, useful team roles, and a starter prompt for Codex or
+Claude Code.
 
-> Only call agents you own or are explicitly authorized to test.
+It is a project-selection tool, not a preselected hackathon entry or a live
+calling service. It needs no account, API key, or customer data.
 
-## Run it
+## Start in one minute
 
 Node.js 20 or newer is required.
 
 ```bash
-git clone https://github.com/samthedataman/supafone-voice-agent-olympics.git
-cd supafone-voice-agent-olympics
+git clone https://github.com/samthedataman/supafone-hackathon-projects.git
+cd supafone-hackathon-projects
 npm install
 npm start
 ```
 
-Open `http://127.0.0.1:4173`. Without credentials, the app starts in
-deterministic demo mode and makes no phone calls.
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173).
 
-## Run real tournaments
+## Use the picker
 
-Get a Supafone Labs key, then start the server in live mode:
+1. Choose how much time you have.
+2. Filter by your strongest skill, preferred difficulty, or vibe.
+3. Open a project to see the build scope and demo payoff.
+4. Save promising ideas in your browser.
+5. Copy the starter prompt into Codex or Claude Code.
+6. Open a **Find teammates** issue or submit the finished build.
 
-```bash
-export SUPAFONE_LABS_API_KEY=sl_live_replace_me
-export DEMO_MODE=false
-npm start
-```
+Saved ideas remain in local browser storage. Nothing is uploaded.
 
-The API key stays on the server. It is never included in browser configuration,
-race responses, transcripts, or logs.
+## Included ideas
 
-The real grader calls `POST /v1/tester/call` at
-`https://api.labs.supafone.ai`, then polls each test session until its transcript
-and verdict are ready. Phone numbers remain in server memory and are returned
-to the browser only as last-four hints.
+| Project | Time | Difficulty | Best for |
+| --- | ---: | --- | --- |
+| AI Improv Theater | 3h | Starter | Creative prompting |
+| Nightmare Customer Generator | 4h | Starter | Fast voice QA demo |
+| The Prompt Doctor | 4h | Starter | Developer experience |
+| Agent Dating Show | 4h | Starter | Social agent evaluation |
+| Voice Agent Olympics | 6h | Intermediate | Provider-neutral testing |
+| Agent Battle Royale | 6h | Intermediate | Competitive QA |
+| Language Relay Race | 6h | Intermediate | Multilingual agents |
+| Voice Agent Escape Room | 8h | Intermediate | Stateful voice games |
+| MCP Voice Agent Factory | 8h | Intermediate | Coding-agent workflows |
+| Voice Agent CI | 8h | Intermediate | Automated regression tests |
+| Cursor BugBot for Voice | 12h | Advanced | Self-improving agents |
+| Multiverse Call Replay | 12h | Advanced | Cross-agent comparison |
+| Call Time Machine | 12h | Advanced | Event replay and branching |
+| NPC Hotline | 16h | Advanced | Persistent voice worlds |
+| Voice Chaos Lab | 16h | Advanced | Resilience engineering |
+| The Heist Coordinator | 16h | Advanced | Voice-agent swarms |
 
-## What the demo proves
-
-- **AI-runtime agnostic:** every competitor is reached through the same PSTN
-  boundary. Runtime labels are metadata for comparison and reporting.
-- **Telephony agnostic:** the carrier that hosts the target agent does not
-  change how the grader calls or scores it.
-- **Same test, fair comparison:** all competitors receive the same scenario.
-- **No fake passes:** failed starts and grader errors remain visible as failures.
-- **Public-safe by default:** demo mode needs no keys and cannot place calls.
-
-## Architecture
+## How it works
 
 ```mermaid
 flowchart TD
-    UI[Race Control UI]
-    API[Local Tournament API]
-    ORCH[Parallel Race Orchestrator]
-    GRADER[Supafone Phone Grader]
-    PSTN[PSTN Boundary]
-    A[Vapi / Retell / Ultravox]
-    B[OpenAI / Grok / Gemini]
-    C[LiveKit / Pipecat / Custom]
-    SCORE[Transcripts + SSR Verdicts]
-    BOARD[Live Leaderboard]
+    A[Choose time, skill, difficulty, and vibe]
+    B[Project matching API]
+    C[Open a complete project brief]
+    D[Save locally or pick at random]
+    E[Copy the Codex or Claude Code prompt]
+    F[Find teammates with a GitHub issue]
+    G[Build and submit]
 
-    UI --> API
-    API --> ORCH
-    ORCH --> GRADER
-    GRADER --> PSTN
-    PSTN --> A
-    PSTN --> B
-    PSTN --> C
-    A --> SCORE
-    B --> SCORE
-    C --> SCORE
-    SCORE --> BOARD
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+    F --> G
 ```
 
-## Hackathon demo script
+The application uses Node.js built-ins and plain browser JavaScript. The
+catalog lives in [`src/catalog.mjs`](src/catalog.mjs), matching logic in
+[`src/matching.mjs`](src/matching.mjs), and the interface in [`public/`](public/).
 
-1. Add the phone numbers for two or three authorized agents running on
-   different stacks.
-2. Pick **Price pressure** or **Language switch**.
-3. Start the tournament.
-4. Show every call progressing in parallel.
-5. Open the race feed as transcript evidence and verdict summaries arrive.
-6. Reveal the podium and compare scores.
-7. Change one agent's prompt, run the same tournament again, and show whether
-   the repair measurably improved its result.
+## Add a project idea
 
-## Supported tournament labels
-
-The dashboard currently includes:
-
-- Supafone, Ultravox, Vapi, Retell, Bland
-- OpenAI Realtime, Grok Voice, Gemini Live
-- ElevenLabs Agents, Deepgram Voice Agent
-- LiveKit Agents, Pipecat, Cartesia Line, Inworld Realtime
-- Custom runtimes
-
-These labels do not claim that Supafone re-hosts every framework. The
-cross-provider test lane is the phone grader: it calls any authorized agent
-that answers a phone number. In-browser voice is a separate provider-specific
-capability.
-
-## API
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `GET` | `/healthz` | Server and mode status |
-| `GET` | `/api/config` | Public runtime/scenario configuration |
-| `POST` | `/api/races` | Start all competitor tests |
-| `GET` | `/api/races/:id` | Refresh calls, verdicts, and leaderboard |
-
-Example race:
-
-```json
-{
-  "scenario": "price_probe",
-  "authorized": true,
-  "agents": [
-    {
-      "name": "Agent Alpha",
-      "toNumber": "+14155550101",
-      "aiProvider": "vapi",
-      "telephonyProvider": "twilio"
-    },
-    {
-      "name": "Agent Beta",
-      "toNumber": "+14155550102",
-      "aiProvider": "gpt_realtime",
-      "telephonyProvider": "telnyx"
-    }
-  ]
-}
-```
-
-## Development
+1. Add one object to `PROJECTS` in `src/catalog.mjs`.
+2. Include a unique slug, realistic time estimate, MVP, stretch goals, roles,
+   demo moment, and starter prompt.
+3. Run the checks.
+4. Open a pull request describing who the project is for and why it can be
+   demonstrated in the estimated time.
 
 ```bash
 npm run check
 npm test
 ```
 
-The project uses only Node.js built-ins at runtime. Tests cover input safety,
-provider-neutral request construction, phone-number masking, score ranking,
-and a complete demo tournament through the HTTP API.
+## API
 
-## Supafone
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/healthz` | Health and project count |
+| `GET` | `/api/meta` | Available filters |
+| `GET` | `/api/projects` | Filtered project list |
+| `GET` | `/api/projects/:slug` | One complete project brief |
+
+`/api/projects` accepts `q`, `maxHours`, `difficulty`, `category`, `skill`,
+and `vibe` query parameters.
+
+## Build with Supafone
+
+The ideas are provider and telephony agnostic. Projects can test any authorized
+voice agent reachable through its supported interface. Supafone is one way to
+provision agents, run synthetic calls, evaluate transcripts, and connect coding
+agents through an SDK or MCP server.
 
 - [Supafone Labs](https://labs.supafone.ai)
-- [Public SDK](https://github.com/samthedataman/supafone-labs)
-- [API documentation](https://api.labs.supafone.ai/docs)
+- [Supafone SDK](https://github.com/samthedataman/supafone-labs)
+- [API docs](https://api.labs.supafone.ai/docs)
+
+Only call systems you own or are explicitly authorized to test.
 
 ## License
 

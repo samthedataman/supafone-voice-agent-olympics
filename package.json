@@ -1,14 +1,14 @@
 {
-  "name": "supafone-voice-agent-olympics",
+  "name": "supafone-hackathon-projects",
   "version": "0.1.0",
   "private": true,
-  "description": "A provider-neutral tournament harness for testing voice agents over real phone calls.",
+  "description": "A public project picker for the Supafone voice AI hackathon.",
   "type": "module",
   "scripts": {
     "start": "node src/server.mjs",
     "dev": "node --watch src/server.mjs",
     "test": "node --test",
-    "check": "node --check src/server.mjs && node --check src/races.mjs && node --check src/supafone-client.mjs && node --check src/demo-client.mjs && node --check public/app.js"
+    "check": "node --check src/server.mjs && node --check src/catalog.mjs && node --check src/matching.mjs && node --check public/app.js"
   },
   "engines": {
     "node": ">=20"
@@ -18,7 +18,8 @@
     "voice-ai",
     "voice-agents",
     "hackathon",
-    "testing",
+    "project-picker",
+    "developer-tools",
     "vapi",
     "retell",
     "ultravox",

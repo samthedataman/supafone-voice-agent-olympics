@@ -3,131 +3,150 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="A provider-neutral tournament harness for voice agents.">
-    <title>Supafone Voice Agent Olympics</title>
+    <meta name="description" content="Pick a Supafone voice AI hackathon project by time, skill, difficulty, and vibe.">
+    <title>Supafone Hackathon Project Picker</title>
     <link rel="stylesheet" href="/styles.css">
   </head>
   <body>
     <header class="topbar">
-      <div class="brand" aria-label="Supafone Voice Agent Olympics">
+      <div class="brand" aria-label="Supafone Hackathon Project Picker">
         <span class="brand-mark" aria-hidden="true">S</span>
-        <span><strong>Supafone</strong><small>Voice Agent Olympics</small></span>
+        <span><strong>Supafone</strong><small>Hackathon Project Picker</small></span>
       </div>
-      <div class="topbar-status">
-        <span class="mode-badge" id="modeBadge">Connecting</span>
-        <span class="api-status" id="apiStatus">Checking grader</span>
-      </div>
+      <nav class="top-actions" aria-label="Repository actions">
+        <a href="https://github.com/samthedataman/supafone-hackathon-projects/issues/new?template=project-submission.yml" target="_blank" rel="noreferrer">Submit build</a>
+        <a class="primary-link" href="https://github.com/samthedataman/supafone-hackathon-projects" target="_blank" rel="noreferrer">GitHub</a>
+      </nav>
     </header>
 
     <main class="workspace">
-      <aside class="setup-panel" aria-labelledby="setupTitle">
-        <div class="section-heading">
+      <aside class="filters" aria-labelledby="filterTitle">
+        <div class="filter-heading">
           <div>
-            <p class="eyebrow">Race control</p>
-            <h1 id="setupTitle">New tournament</h1>
+            <p class="eyebrow">Project match</p>
+            <h1 id="filterTitle">Find your build</h1>
           </div>
-          <span class="agent-count" id="agentCount">2 / 6</span>
+          <span class="project-total" id="projectTotal">--</span>
         </div>
 
-        <form id="raceForm">
-          <label class="field">
-            <span>Event</span>
-            <select id="scenario" name="scenario"></select>
-          </label>
-          <p class="scenario-description" id="scenarioDescription"></p>
+        <label class="field search-field">
+          <span>Search</span>
+          <input id="search" type="search" placeholder="Agents, games, testing..." autocomplete="off">
+        </label>
 
-          <div class="competitors-heading">
-            <span>Competitors</span>
-            <button class="text-button" id="addAgent" type="button">Add agent</button>
-          </div>
-          <div class="agent-list" id="agentList"></div>
+        <label class="field">
+          <span>Vibe</span>
+          <select id="vibe"><option value="">Any vibe</option></select>
+        </label>
+        <label class="field">
+          <span>Time available</span>
+          <select id="maxHours">
+            <option value="">Any amount</option>
+            <option value="3">Up to 3 hours</option>
+            <option value="4">Up to 4 hours</option>
+            <option value="6">Up to 6 hours</option>
+            <option value="8">Up to 8 hours</option>
+            <option value="12">Up to 12 hours</option>
+            <option value="16">Full weekend</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Difficulty</span>
+          <select id="difficulty"><option value="">Any difficulty</option></select>
+        </label>
+        <label class="field">
+          <span>Category</span>
+          <select id="category"><option value="">Any category</option></select>
+        </label>
+        <label class="field">
+          <span>Skill</span>
+          <select id="skill"><option value="">Any skill</option></select>
+        </label>
 
-          <label class="authorization">
-            <input id="authorized" type="checkbox" required>
-            <span>I own or have permission to call every number above.</span>
-          </label>
+        <div class="filter-actions">
+          <button type="button" id="resetFilters">Reset</button>
+          <button class="surprise-button" type="button" id="surprise">Surprise me</button>
+        </div>
 
-          <button class="run-button" id="runRace" type="submit">
-            <span>Run tournament</span>
-            <span class="run-state" id="runState">Ready</span>
-          </button>
-        </form>
+        <div class="claimed-summary">
+          <span>Saved projects</span>
+          <strong id="claimedCount">0</strong>
+        </div>
+        <label class="saved-toggle">
+          <input type="checkbox" id="onlyClaimed">
+          <span>Show saved only</span>
+        </label>
       </aside>
 
-      <section class="arena" aria-labelledby="arenaTitle">
-        <div class="arena-header">
+      <section class="project-browser" aria-labelledby="browserTitle">
+        <div class="browser-heading">
           <div>
-            <p class="eyebrow">Live arena</p>
-            <h2 id="arenaTitle">Leaderboard</h2>
+            <p class="eyebrow">Supafone voice AI hackathon</p>
+            <h2 id="browserTitle">Pick something you will finish</h2>
           </div>
-          <div class="race-meta">
-            <span id="raceScenario">No active race</span>
-            <span class="race-status" id="raceStatus">Idle</span>
+          <div class="result-status">
+            <strong id="resultCount">0 projects</strong>
+            <span id="activeMatch">All ideas</span>
           </div>
         </div>
 
-        <div class="podium" id="podium" aria-label="Top competitors">
-          <div class="podium-place second"><span class="podium-rank">2</span><strong>Waiting</strong><small>--</small></div>
-          <div class="podium-place first"><span class="podium-rank">1</span><strong>Waiting</strong><small>--</small></div>
-          <div class="podium-place third"><span class="podium-rank">3</span><strong>Waiting</strong><small>--</small></div>
+        <div class="project-grid" id="projectGrid" aria-live="polite"></div>
+        <div class="empty-state" id="emptyState" hidden>
+          <strong>No exact matches</strong>
+          <button type="button" id="emptyReset">Clear filters</button>
         </div>
-
-        <div class="scoreboard-wrap">
-          <table class="scoreboard">
-            <thead>
-              <tr>
-                <th scope="col">Rank</th>
-                <th scope="col">Agent</th>
-                <th scope="col">Runtime</th>
-                <th scope="col">Status</th>
-                <th scope="col">Turns</th>
-                <th scope="col" class="score-column">Score</th>
-              </tr>
-            </thead>
-            <tbody id="scoreRows">
-              <tr class="empty-row"><td colspan="6">Start a tournament to populate the arena.</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <section class="race-feed" aria-labelledby="feedTitle">
-          <div class="feed-heading">
-            <h3 id="feedTitle">Race feed</h3>
-            <span id="feedCount">0 calls</span>
-          </div>
-          <div class="feed-list" id="feedList">
-            <p class="feed-empty">Call progress and grader verdicts will appear here.</p>
-          </div>
-        </section>
       </section>
     </main>
 
-    <template id="agentTemplate">
-      <fieldset class="agent-entry">
-        <div class="agent-entry-heading">
-          <span class="agent-number">Agent</span>
-          <button class="remove-agent" type="button">Remove</button>
+    <dialog class="project-dialog" id="projectDialog">
+      <article class="project-detail">
+        <header class="dialog-header">
+          <div>
+            <p class="eyebrow" id="detailCategory"></p>
+            <h2 id="detailTitle"></h2>
+          </div>
+          <button class="close-button" id="closeDialog" type="button" aria-label="Close project details">x</button>
+        </header>
+
+        <p class="detail-tagline" id="detailTagline"></p>
+        <div class="detail-meta" id="detailMeta"></div>
+        <p class="detail-summary" id="detailSummary"></p>
+
+        <section class="demo-moment">
+          <span>Demo moment</span>
+          <strong id="detailDemo"></strong>
+        </section>
+
+        <div class="detail-columns">
+          <section>
+            <h3>Minimum build</h3>
+            <ol id="detailMvp"></ol>
+          </section>
+          <section>
+            <h3>Stretch goals</h3>
+            <ul id="detailStretch"></ul>
+          </section>
         </div>
-        <label class="field">
-          <span>Name</span>
-          <input class="agent-name" type="text" maxlength="48" required>
-        </label>
-        <label class="field">
-          <span>Phone number</span>
-          <input class="agent-phone" type="tel" inputmode="tel" placeholder="+14155550100" required>
-        </label>
-        <div class="two-column">
-          <label class="field">
-            <span>AI runtime</span>
-            <select class="agent-runtime" required></select>
-          </label>
-          <label class="field">
-            <span>Telephony</span>
-            <select class="agent-telephony" required></select>
-          </label>
-        </div>
-      </fieldset>
-    </template>
+
+        <section class="team-roles">
+          <h3>Useful roles</h3>
+          <div id="detailRoles"></div>
+        </section>
+
+        <section class="starter-prompt">
+          <div class="prompt-heading">
+            <h3>Starter prompt</h3>
+            <button type="button" id="copyPrompt">Copy prompt</button>
+          </div>
+          <pre id="detailPrompt"></pre>
+        </section>
+
+        <footer class="dialog-actions">
+          <button class="save-button" type="button" id="saveProject">Save project</button>
+          <a id="teamUp" target="_blank" rel="noreferrer">Find teammates</a>
+        </footer>
+      </article>
+    </dialog>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <script src="/app.js" defer></script>
